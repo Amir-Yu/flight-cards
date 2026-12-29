@@ -31,8 +31,8 @@
 <div id="tab-categories" hidden><div id="categories"><div class="box mut">אין עדיין נתונים. מוסיפים קבצים בלשונית "קבצים".</div></div></div>
 <div id="tab-bycard" hidden><div id="bycard"><div class="box mut">אין עדיין נתונים. מוסיפים קבצים בלשונית "קבצים".</div></div></div>
 <div id="tab-rank" hidden>
-<div class="mut">נתונים שנאספו ב-29.12.2026. לפני הצטרפות לבדוק מול התעריפון של המנפיק. זה לא ייעוץ פיננסי.</div>
-<div class="box" style="background:var(--warn)"><b>עד 31.12.2026:</b> FlyCard של כאל מפסיק לצבור נקודות אל על ועובר ל-FlyAll. מבצע כרטיס הטיסה במתנה של FlyCard בישראכרט ואמקס למצטרפים חדשים נסגר (דורש 10,000 ₪ בכרטיס עד 31.3.2027, מסים עליך).</div>
+<div class="mut"><span id="updated"></span> לפני הצטרפות לבדוק מול התעריפון של המנפיק. זה לא ייעוץ פיננסי.</div>
+<div class="box" id="alert" style="background:var(--warn)" hidden></div>
 
 <div class="box">
 <div class="grid">
@@ -57,37 +57,12 @@
 </div>
 <div id="tab-info" hidden>
 <h2>מי נותן מה</h2>
-<div class="box scroll"><table>
+<div class="box scroll"><table id="overview">
 <tr><th>כרטיס</th><th>מנפיק</th><th>צוברים</th><th>מימוש</th><th>הטבות ותנאים</th></tr>
-<tr><td>FlyCard</td><td>ישראכרט</td><td>נקודה ל-5 ₪ (מוחרגים 10)</td><td>אל על בלבד</td><td>הנחה על כרטיסי בונוס, 1+1 פעם בשנה מ-2027, נקודות ל-18 חודשים עם הארכה</td></tr>
-<tr><td>FlyCard Premium Select</td><td>ישראכרט</td><td>4.5 ₪ (מוחרגים 9), ויהלום ל-160 ₪</td><td>אל על</td><td>כנ"ל, ועוד יהלומים למעמד</td></tr>
-<tr><td>FlyCard Premium</td><td>ישראכרט</td><td>4 ₪, מט"ח 3 ₪ (מוחרגים 8), יהלום ל-80 ₪</td><td>אל על</td><td>סף: מעמד יוקרה, או מעל 10,000 ₪ בחודש, או 2,600 נקודות בחודש</td></tr>
-<tr><td>FlyCard Premium Amex</td><td>אמקס</td><td>כמו Premium, יהלומים מהר ב-10%</td><td>אל על</td><td>50% הנחה בעמלת מט"ח (מוגבל בזמן)</td></tr>
-<tr><td>FlyAll / Premium</td><td>כאל</td><td>1% / 1.2% בשנה א', אחר כך 0.75% / 1%</td><td>אתר FlyAll: כל החברות ומלונות</td><td>טרקלין ASPIRE, Wolt+. ב-Premium גם Priority Pass. תוקף 24 חודשים</td></tr>
-<tr><td>SkyMax / Premium</td><td>מקס</td><td>נקודה (1 ₪) ל-160 / 130 ₪</td><td>MAX Travel: כל החברות</td><td>Premium דורש 8,000 ₪ בחודש. תוקף 3 שנים</td></tr>
-<tr><td>SuperFly / Premium</td><td>ישראכרט, רמי לוי, ישראייר</td><td>דולר ל-500 / 333 ₪</td><td>ישראייר בלבד</td><td>+30% ברכישה בישראייר. לא משלם מסים. בחבילות עד 60%. תוקף 36 חודשים</td></tr>
-<tr><td>אמקס פלטינה</td><td>אמקס</td><td>נקודת MR ל-60 ₪</td><td>המרה: 6 MR = 50 נק' אל על, ושותפים נוספים</td><td>32.9$ בחודש. טרקלינים, זיכויים (כ-2,500 ₪ בשנה לפי ביזפורטל)</td></tr>
-<tr><td>Miles &amp; More</td><td>כאל</td><td>מייל ל-17 ₪ (פלטינום) / 29 ₪ (זהב)</td><td>לופטהנזה ושותפות</td><td>17.9-19.9 ₪ בחודש. שווי מייל לא מפורסם, לכן לא בדירוג</td></tr>
-<tr><td>World Elite / Visa Infinite</td><td>ישראכרט / כאל</td><td>לא כלי צבירה עיקרי</td><td>-</td><td>כרטיסי יוקרה: טרקלינים וקונסיירז'. World Elite ישראכרט 63.9$ בחודש. לא בדירוג</td></tr>
-<tr><td>הייטקזון קאשבק</td><td>כאל</td><td>1% בשנה א', אחר כך 0.8%. מסים וחשבונות: 0.5% / 0.4%</td><td>נקודות באתר הייטקזון בלבד, עד 31.3 בשנה העוקבת</td><td>0 ₪ דמי כרטיס לחברי המועדון. 1% עמלת מט"ח (0% בטעינת ארנק מט"ח). תוספת 4% בקניות בהייטקזון לא מחושבת</td></tr>
-<tr><td>טיסות סודיות</td><td>כאל</td><td>אין צבירה</td><td>-</td><td>0% עמלה על טיסות, מלונות ורכב בחו"ל עד 50,000 ₪ בשנה, 1% על מט"ח אחר</td></tr>
 </table></div>
 
 <h2>מקורות</h2>
-<div class="box mut">
-<a href="https://www.isracard.co.il/flycard/private">ישראכרט FLY CARD</a> ·
-<a href="https://www.supermarker.themarker.com/CreditCards/FlyCardCalToIsracard.aspx">TheMarker: המעבר מכאל</a> ·
-<a href="https://car-rent.co.il/guides/flight-credit-cards">car-rent: השוואה</a> ·
-<a href="https://www.tisot.co.il/cards">tisot</a> ·
-<a href="https://www.max.co.il/cards/skymax-premium">מקס SKYMAX Premium</a> ·
-<a href="https://digital.isracard.co.il/globalassets/SuperFlY_T.pdf">תקנון SuperFly</a> ·
-<a href="https://rewards.americanexpress.co.il/benefitsforall/International-Partners/el-al-4136/">אמקס: המרה לאל על</a> ·
-<a href="https://eizekartis.com/card/amex-platinum">אמקס פלטינה</a> ·
-<a href="https://www.cal-online.co.il/cards/milesnmore/">כאל Miles &amp; More</a> ·
-<a href="https://www.cal-online.co.il/cards/flyall">כאל FlyAll</a> ·
-<a href="https://www.htzone.co.il/cashback">הייטקזון קאשבק</a> ·
-<a href="https://media.htzone.co.il/Images_New/ts-cashback.pdf">תקנון הייטקזון</a> ·
-<a href="https://arbiter.co.il/credit-card-fees-comparison">arbiter: דמי כרטיס</a>
+<div class="box mut" id="sources">
 </div>
 </div>
 
