@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>כרטיסי אשראי לטיסות - מחשבון</title>
+<meta name="claude:search" content="מחשבון והשוואה של כרטיסי אשראי ישראליים עם הטבות טיסה. מזינים הוצאה חודשית ומקבלים דירוג לפי ערך שנתי נטו. כולל טבלת תנאים ומקורות.">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#17202a;--mut:#5d6875;--line:#dde2e8;--acc:#0b63ce;--good:#127a43;--bad:#b3261e;--warn:#fff4d6}
+@media(prefers-color-scheme:dark){:root{--bg:#10141a;--card:#181e26;--fg:#e8edf3;--mut:#9aa6b4;--line:#2b3440;--acc:#6aa9ff;--good:#57c98a;--bad:#ff8a80;--warn:#3a3014}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,"Segoe UI",Arial,sans-serif}
+main{max-width:920px;margin:auto;padding:16px}
+h1{font-size:22px;margin:4px 0}h2{font-size:17px;margin:24px 0 8px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:10px 0}
+.mut{color:var(--mut);font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+nav{display:flex;gap:6px;margin:12px 0}
+nav button{font:inherit;padding:8px 16px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);cursor:pointer}
+nav button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+[hidden]{display:none!important}
+.bars{display:grid;grid-template-columns:70px 1fr 90px;gap:8px;align-items:center;margin-top:6px}
+code{direction:ltr;unicode-bidi:embed}
+pre{direction:ltr;text-align:left;overflow-x:auto;background:var(--bg);padding:10px;border-radius:7px}
+.term{background:#0d1117;border:1px solid #30363d;border-radius:10px;overflow:hidden}
+.term-bar{display:flex;gap:6px;align-items:center;padding:8px 10px;background:#161b22;direction:ltr}
+.term-bar span{width:11px;height:11px;border-radius:50%;background:#ff5f56}.term-bar span:nth-child(2){background:#ffbd2e}.term-bar span:nth-child(3){background:#27c93f}
+.term-bar button{margin-left:auto;font:13px system-ui,sans-serif;background:#21262d;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:4px 14px;cursor:pointer}
+.term pre{direction:rtl;margin:0;background:none;color:#7ee787;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;text-align:right;white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>איזה כרטיס טיסה משתלם לך</h1>
+<nav role="tablist">
+<button type="button" role="tab" data-tab="main" aria-selected="true">השוואה</button>
+<button type="button" role="tab" data-tab="help" aria-selected="false">איזה קובץ צריך</button>
+</nav>
+<div id="tab-main">
+<div class="mut">נתונים שנאספו ב-29.12.2026. לפני הצטרפות לבדוק מול התעריפון של המנפיק. זה לא ייעוץ פיננסי.</div>
+<div class="box" style="background:var(--warn)"><b>עד 31.12.2026:</b> FlyCard של כאל מפסיק לצבור נקודות אל על ועובר ל-FlyAll. מבצע כרטיס הטיסה במתנה של FlyCard בישראכרט ואמקס למצטרפים חדשים נסגר (דורש 10,000 ₪ בכרטיס עד 31.3.2027, מסים עליך).</div>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 12px}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:440px){.grid{grid-template-columns:minmax(0,1fr)}}
+/* labels wrap to different heights: pin every control to the bottom of its cell so a row lines up */
+.grid label{display:flex;flex-direction:column;justify-content:space-between;gap:4px}
+.grid input,.grid select{height:40px}
+label{display:block;font-size:13px;color:var(--mut)}
+input[type=number],select{width:100%;box-sizing:border-box;padding:8px;font:inherit;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--fg)}
+.chk{display:flex;gap:6px;align-items:center;margin-top:8px;color:var(--fg)}
+</style>
+<div class="box"><label for="csv">קובץ CSV של הוצאות כרטיס האשראי (אפשר לבחור כמה קבצים)</label>
+<input id="csv" type="file" accept=".csv,.tsv,.txt" multiple>
+<div class="mut">הקובץ נקרא בדפדפן בלבד ולא נשלח לשום מקום. בלי קובץ אפשר להזין את המספרים ידנית.</div>
+<div id="csvMsg" role="status"></div></div>
+<div id="spending"></div>
+<div class="box">
+<div class="grid">
+<label>קניות רגילות בארץ, ₪ בחודש<input id="reg" type="number" min="0" value="7000"></label>
+<label>מסים, ארנונה, חשמל, ביטוח לאומי, ₪ בחודש<input id="gov" type="number" min="0" value="1500"></label>
+<label>מט"ח (חו"ל ואתרים זרים), ₪ בחודש<input id="fx" type="number" min="0" value="1000"></label>
+<label>איזו שנה<select id="yr"><option value="1">שנה ראשונה</option><option value="2" selected>שנה שנייה והלאה</option></select></label>
+<label>שווי נקודת אל על, אגורות<input id="pv" type="number" min="0" step="0.1" value="4"></label>
+<label>שווי נקודת SuperFly (דולר), ₪<input id="sf" type="number" min="0" step="0.1" value="3.2"></label>
+<label>זיכויים של אמקס פלטינה שתנצל בפועל, ₪ בשנה<input id="cred" type="number" min="0" value="0"></label>
+<label>שווי כרטיס הטיסה במתנה בעיניך, ₪<input id="gift" type="number" min="0" value="0"></label>
+<label>שווי נקודת הייטקזון, ₪<input id="hz" type="number" min="0" step="0.05" value="1"></label>
+</div>
+<label class="chk"><input id="wal" type="checkbox"> אמקס פלטינה: משלם בארנק דיגיטלי</label>
+<div class="mut">שווי נקודת אל על לא מפורסם. 4 אגורות: מדידה על שלוש טיסות (19.11.26, אתר car-rent). 2 אגורות: הערכה שמרנית של אתר tisot. שנה כאן ותראה איך הדירוג זז.</div>
+</div>
+
+<style>
+.r{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.r:last-child{border:0}
+.net{font-size:18px;font-weight:700;text-align:left}
+.bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--acc)}
+.no{opacity:.55}
+.r{position:relative}
+.r.has-tip{cursor:help}
+.r.no:hover,.r.no:focus{opacity:1}
+.tip{display:none;position:absolute;top:30px;right:0;z-index:5;max-width:min(440px,100%);box-sizing:border-box;background:var(--warn);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.r:hover .tip,.r:focus .tip{display:block}
+#best{font-size:18px;border-color:var(--acc)}
+</style>
+<div class="box" id="best" aria-live="polite"></div>
+<div class="box" id="rank"></div>
+<div class="mut">נטו שנתי = שווי הצבירה, פחות דמי כרטיס, פחות עמלת המרה על ההוצאה במט"ח. כרטיסים שלא עומדים בתנאי הסף מוצגים בסוף. לא כלולים: ביטוח, טרקלינים, הנחות בבתי עסק.<br>דמי כרטיס ופטורים נבדקו ב-29.12.2026: באף כרטיס בדירוג לא נמצא פטור או הנחה לפי סכום הוצאה. פטור כזה (מ-7,500 ₪ בחודש) קיים בכרטיסי ישראכרט רגילים, שאינם כרטיסי מועדון ואינם בדירוג.</div>
+
+<style>
+.scroll{overflow-x:auto}table{border-collapse:collapse;min-width:760px;width:100%;font-size:13px}
+td,th{border-bottom:1px solid var(--line);padding:7px;text-align:right;vertical-align:top}
+a{color:var(--acc)}
+</style>
+<h2>מי נותן מה</h2>
+<div class="box scroll"><table>
+<tr><th>כרטיס</th><th>מנפיק</th><th>צוברים</th><th>מימוש</th><th>הטבות ותנאים</th></tr>
+<tr><td>FlyCard</td><td>ישראכרט</td><td>נקודה ל-5 ₪ (מוחרגים 10)</td><td>אל על בלבד</td><td>הנחה על כרטיסי בונוס, 1+1 פעם בשנה מ-2027, נקודות ל-18 חודשים עם הארכה</td></tr>
+<tr><td>FlyCard Premium Select</td><td>ישראכרט</td><td>4.5 ₪ (מוחרגים 9), ויהלום ל-160 ₪</td><td>אל על</td><td>כנ"ל, ועוד יהלומים למעמד</td></tr>
+<tr><td>FlyCard Premium</td><td>ישראכרט</td><td>4 ₪, מט"ח 3 ₪ (מוחרגים 8), יהלום ל-80 ₪</td><td>אל על</td><td>סף: מעמד יוקרה, או מעל 10,000 ₪ בחודש, או 2,600 נקודות בחודש</td></tr>
+<tr><td>FlyCard Premium Amex</td><td>אמקס</td><td>כמו Premium, יהלומים מהר ב-10%</td><td>אל על</td><td>50% הנחה בעמלת מט"ח (מוגבל בזמן)</td></tr>
+<tr><td>FlyAll / Premium</td><td>כאל</td><td>1% / 1.2% בשנה א', אחר כך 0.75% / 1%</td><td>אתר FlyAll: כל החברות ומלונות</td><td>טרקלין ASPIRE, Wolt+. ב-Premium גם Priority Pass. תוקף 24 חודשים</td></tr>
+<tr><td>SkyMax / Premium</td><td>מקס</td><td>נקודה (1 ₪) ל-160 / 130 ₪</td><td>MAX Travel: כל החברות</td><td>Premium דורש 8,000 ₪ בחודש. תוקף 3 שנים</td></tr>
+<tr><td>SuperFly / Premium</td><td>ישראכרט, רמי לוי, ישראייר</td><td>דולר ל-500 / 333 ₪</td><td>ישראייר בלבד</td><td>+30% ברכישה בישראייר. לא משלם מסים. בחבילות עד 60%. תוקף 36 חודשים</td></tr>
+<tr><td>אמקס פלטינה</td><td>אמקס</td><td>נקודת MR ל-60 ₪</td><td>המרה: 6 MR = 50 נק' אל על, ושותפים נוספים</td><td>32.9$ בחודש. טרקלינים, זיכויים (כ-2,500 ₪ בשנה לפי ביזפורטל)</td></tr>
+<tr><td>Miles &amp; More</td><td>כאל</td><td>מייל ל-17 ₪ (פלטינום) / 29 ₪ (זהב)</td><td>לופטהנזה ושותפות</td><td>17.9-19.9 ₪ בחודש. שווי מייל לא מפורסם, לכן לא בדירוג</td></tr>
+<tr><td>World Elite / Visa Infinite</td><td>ישראכרט / כאל</td><td>לא כלי צבירה עיקרי</td><td>-</td><td>כרטיסי יוקרה: טרקלינים וקונסיירז'. World Elite ישראכרט 63.9$ בחודש. לא בדירוג</td></tr>
+<tr><td>הייטקזון קאשבק</td><td>כאל</td><td>1% בשנה א', אחר כך 0.8%. מסים וחשבונות: 0.5% / 0.4%</td><td>נקודות באתר הייטקזון בלבד, עד 31.3 בשנה העוקבת</td><td>0 ₪ דמי כרטיס לחברי המועדון. 1% עמלת מט"ח (0% בטעינת ארנק מט"ח). תוספת 4% בקניות בהייטקזון לא מחושבת</td></tr>
+<tr><td>טיסות סודיות</td><td>כאל</td><td>אין צבירה</td><td>-</td><td>0% עמלה על טיסות, מלונות ורכב בחו"ל עד 50,000 ₪ בשנה, 1% על מט"ח אחר</td></tr>
+</table></div>
+
+<h2>מקורות</h2>
+<div class="box mut">
+<a href="https://www.isracard.co.il/flycard/private">ישראכרט FLY CARD</a> ·
+<a href="https://www.supermarker.themarker.com/CreditCards/FlyCardCalToIsracard.aspx">TheMarker: המעבר מכאל</a> ·
+<a href="https://car-rent.co.il/guides/flight-credit-cards">car-rent: השוואה</a> ·
+<a href="https://www.tisot.co.il/cards">tisot</a> ·
+<a href="https://www.max.co.il/cards/skymax-premium">מקס SKYMAX Premium</a> ·
+<a href="https://digital.isracard.co.il/globalassets/SuperFlY_T.pdf">תקנון SuperFly</a> ·
+<a href="https://rewards.americanexpress.co.il/benefitsforall/International-Partners/el-al-4136/">אמקס: המרה לאל על</a> ·
+<a href="https://eizekartis.com/card/amex-platinum">אמקס פלטינה</a> ·
+<a href="https://www.cal-online.co.il/cards/milesnmore/">כאל Miles &amp; More</a> ·
+<a href="https://www.cal-online.co.il/cards/flyall">כאל FlyAll</a> ·
+<a href="https://www.htzone.co.il/cashback">הייטקזון קאשבק</a> ·
+<a href="https://media.htzone.co.il/Images_New/ts-cashback.pdf">תקנון הייטקזון</a> ·
+<a href="https://arbiter.co.il/credit-card-fees-comparison">arbiter: דמי כרטיס</a>
+</div>
+</div>
+
+<div id="tab-help" hidden>
+<div class="box">
+<p>שורה לכל עסקה, ושורת כותרות בראש הקובץ. פסיק, נקודה-פסיק או טאב. עדיף 12 חודשים מלאים או יותר.</p>
+<div class="scroll"><table style="min-width:0">
+<tr><th>עמודה</th><th>חובה?</th><th>מה יש בה</th><th>שמות נוספים שמזוהים</th></tr>
+<tr><td><code>date</code></td><td>כן</td><td>תאריך העסקה: <code>2026-07-31</code> או <code>31/07/2026</code></td><td><code>purchase_date</code>, תאריך, תאריך עסקה, תאריך רכישה</td></tr>
+<tr><td><code>amount</code></td><td>כן</td><td>סכום החיוב בשקלים. זיכוי בסימן הפוך מחיוב</td><td><code>amount_ils</code>, סכום, סכום חיוב, סכום החיוב</td></tr>
+<tr><td><code>currency</code></td><td>לא</td><td>מטבע העסקה המקורי (<code>ILS</code>, <code>USD</code>, €). בלעדיו הכל נחשב הוצאה בארץ</td><td><code>original_currency</code>, מטבע, מטבע עסקה, מטבע מקור</td></tr>
+<tr><td><code>category</code></td><td>לא</td><td>קטגוריה. עוזרת לזהות מסים ורשויות</td><td>קטגוריה, ענף</td></tr>
+<tr><td><code>description</code></td><td>לא</td><td>שם בית העסק</td><td>בית עסק, שם בית עסק, שם בית העסק</td></tr>
+<tr><td><code>card</code></td><td>לא</td><td>שם הכרטיס, לפירוט לפי כרטיס</td><td>כרטיס, <code>source</code> + <code>card_last4</code></td></tr>
+<tr><td><code>billing_date</code></td><td>לא</td><td>תאריך החיוב. משמש במקום תאריך העסקה בתשלומים</td><td>תאריך חיוב</td></tr>
+<tr><td><code>installment_total</code></td><td>לא</td><td>מספר התשלומים</td><td></td></tr>
+<tr><td><code>charged_currency</code></td><td>לא</td><td>מטבע החיוב. שורות שלא חויבו בשקלים מדולגות</td><td>מטבע חיוב</td></tr>
+</table></div>
+<p>דוגמה:</p>
+<pre id="sample">date,amount,currency,category,description,card
+2026-07-03,250.40,ILS,מזון,סופר,Visa 1234
+2026-07-09,120.00,EUR,תיירות,Hotel,Visa 1234
+2026-07-15,480.00,ILS,רשויות,ארנונה,Visa 1234
+2026-07-20,-60.00,ILS,אופנה,זיכוי,Visa 1234</pre>
+<p><a id="sampleLink" download="sample.csv" href="#">הורדת קובץ דוגמה</a></p>
+<div class="mut">קובץ Excel מהבנק: לשמור כ-CSV, ולמחוק שורות שמעל שורת הכותרות.</div>
+<div class="mut">חודש ראשון שמתחיל אחרי ה-7 בו, וחודש אחרון שנגמר לפני ה-24 בו, נחשבים חלקיים ולא נכנסים לממוצע. הממוצע הוא על 12 החודשים המלאים האחרונים. מסים ורשויות מזוהים לפי מילים בקטגוריה ובשם בית העסק.</div>
+<h2>אפשר לבקש מ-LLM להכין את הקובץ</h2>
+<p>מעתיקים את ההנחיה, מדביקים בצ'אט ומצרפים את פירוטי האשראי. לפני ששולחים לשירות חיצוני כדאי למחוק ת"ז ומספרי כרטיס מלאים.</p>
+<div class="term">
+<div class="term-bar"><span></span><span></span><span></span><button type="button" id="copyPrompt">העתקה</button></div>
+<pre id="prompt" dir="rtl">מצורפים פירוטי עסקאות מכרטיסי האשראי שלי. המר אותם לקובץ CSV אחד.
+
+שורת כותרות, בדיוק כך:
+date,amount,currency,category,description,card,billing_date,installment_total,charged_currency
+
+כללים:
+1. שורה לכל חיוב. בלי שורות סיכום, יתרה או כותרות ביניים.
+2. date: תאריך העסקה בפורמט YYYY-MM-DD. billing_date: תאריך החיוב, באותו פורמט.
+3. amount: הסכום שחויב בפועל, מספר בלבד בלי ₪ ובלי מפריד אלפים. חיוב חיובי, זיכוי שלילי.
+4. currency: מטבע העסקה המקורי (ILS, USD, EUR וכו'). charged_currency: מטבע החיוב.
+5. category: קטגוריה בעברית. ארנונה, מסים, אגרות, חשמל, מים וביטוח לאומי יסומנו "רשויות".
+6. description: שם בית העסק כפי שמופיע. אם יש בו פסיק, עטוף במרכאות.
+7. card: שם הכרטיס ו-4 הספרות האחרונות בלבד.
+8. בתשלומים: רק התשלום שחויב באותו חודש, ו-installment_total הוא מספר התשלומים. אחרת השאר ריק.
+9. אל תמציא ואל תשלים נתונים חסרים. שדה לא ידוע נשאר ריק.
+10. אל תדלג על שורות. בסוף, מחוץ לבלוק הקוד, כתוב כמה שורות הפקת לכל כרטיס וכל חודש.
+
+החזר את ה-CSV בתוך בלוק קוד אחד.</pre>
+</div>
+</div>
+</div>
+</main>
+<script id="logic">
+const GOV=/רשויות|ממשל|עירי|ארנונה|ביטוח לאומי|רשות המס|מס הכנסה|תאגיד מים|מי אביבים|חברת החשמל|חח"י/;
+const LOCAL=new Set(["ILS","₪","NIS",'ש"ח',"שח",""]);
+const COLS={date:["date","purchase_date","תאריך","תאריך עסקה","תאריך העסקה","תאריך רכישה"],
+ amount:["amount","amount_ils","סכום","סכום חיוב","סכום החיוב"],
+ currency:["currency","original_currency","מטבע","מטבע עסקה","מטבע מקור"],
+ category:["category","קטגוריה","ענף"],
+ description:["description","בית עסק","שם בית עסק","שם בית העסק"],
+ card:["card","כרטיס"],source:["source"],last4:["card_last4"],
+ billing:["billing_date","תאריך חיוב","תאריך החיוב"],
+ parts:["installment_total"],charged:["charged_currency","מטבע חיוב"]};
+
+function parseCsv(text){
+ text=text.replace(/^\uFEFF/,"");
+ const head=text.slice(0,text.indexOf("\n")+1||text.length);
+ const sep=["\t",";",","].sort((a,b)=>head.split(b).length-head.split(a).length)[0];
+ const rows=[];let row=[],cell="",q=false;
+ for(let i=0;i<text.length;i++){
+  const c=text[i];
+  if(q){if(c!='"')cell+=c;else if(text[i+1]=='"'){cell+='"';i++}else q=false}
+  else if(c=='"'&&cell=="")q=true;
+  else if(c==sep){row.push(cell);cell=""}
+  else if(c=="\n"){row.push(cell);rows.push(row);row=[];cell=""}
+  else if(c!="\r")cell+=c;
+ }
+ if(cell!==""||row.length){row.push(cell);rows.push(row)}
+ return rows.filter(r=>r.some(v=>v.trim()));
+}
+function parseDate(s){
+ let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/),y,mo,d;
+ if(m)[,y,mo,d]=m;
+ else if(m=s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4}|\d{2})(?!\d)/)){[,d,mo,y]=m;if(y.length==2)y="20"+y}
+ else return null;
+ if(+mo<1||+mo>12||+d<1||+d>31)return null;
+ return `${y}-${mo.padStart(2,"0")}-${d.padStart(2,"0")}`;
+}
+function readRows(text){
+ const [head,...body]=parseCsv(text);
+ const names=(head||[]).map(h=>h.trim().toLowerCase());
+ const at={};for(const k in COLS)at[k]=names.findIndex(n=>COLS[k].includes(n));
+ const missing=["date","amount"].filter(k=>at[k]<0);
+ if(missing.length)throw new Error("חסרה עמודה: "+missing.join(", "));
+ const rows=[];let skipped=0;
+ for(const cells of body){
+  const get=k=>at[k]<0?"":(cells[at[k]]||"").trim();
+  let date=parseDate(get("date"));
+  const raw=get("amount").replace(/[₪,\s\u200e\u200f]/g,""),amount=Number(raw);
+  if(!date||raw===""||!Number.isFinite(amount)||!LOCAL.has(get("charged").toUpperCase())){skipped++;continue}
+  if(+get("parts")>1)date=parseDate(get("billing"))||date;
+  rows.push({date,amount,currency:get("currency").toUpperCase(),category:get("category")||"ללא קטגוריה",description:get("description"),
+   card:get("card")||[get("source"),get("last4")].filter(Boolean).join(" ")||"כרטיס"});
+ }
+ // Some issuers export charges as negative numbers: spending is whichever sign most rows have
+ if(rows.filter(r=>r.amount<0).length>rows.filter(r=>r.amount>0).length)for(const r of rows)r.amount=-r.amount;
+ return {rows,skipped};
+}
+function summarize(rows,now=new Date()){
+ const months=Object.create(null);
+ for(const r of rows){
+  const m=months[r.date.slice(0,7)]||=({total:0,reg:0,gov:0,fx:0,first:31,last:1,categories:Object.create(null),cards:Object.create(null)});
+  const day=+r.date.slice(8,10);m.first=Math.min(m.first,day);m.last=Math.max(m.last,day);
+  const kind=GOV.test(r.category+" "+r.description)?"gov":LOCAL.has(r.currency)?"reg":"fx";
+  m.total+=r.amount;m[kind]+=r.amount;
+  m.categories[r.category]=(m.categories[r.category]||0)+r.amount;
+  m.cards[r.card]=(m.cards[r.card]||0)+r.amount;
+ }
+ const all=Object.keys(months).sort(),current=now.toISOString().slice(0,7);
+ const fullMonths=all.filter((k,i)=>k<current&&!(i==0&&months[k].first>7)&&!(i==all.length-1&&months[k].last<24)).slice(-12);
+ const sum=pick=>fullMonths.reduce((s,k)=>s+(pick(months[k])||0),0);
+ const avg=pick=>fullMonths.length?Math.round(sum(pick)/fullMonths.length):0;
+ const avgBy=f=>[...new Set(fullMonths.flatMap(k=>Object.keys(months[k][f])))].map(n=>[n,avg(m=>m[f][n])]).sort((a,b)=>b[1]-a[1]);
+ return {months:all.map(k=>({month:k,total:Math.round(months[k].total),full:fullMonths.includes(k)})),fullMonths,
+  yearTotal:Math.round(sum(m=>m.total)),
+  average:{total:avg(m=>m.total),reg:avg(m=>m.reg),gov:avg(m=>m.gov),fx:avg(m=>m.fx)},
+  categories:avgBy("categories"),cards:avgBy("cards")};
+}
+</script>
+<script>
+// fee:[y1,later] monthly; e:[reg,fx,gov] ILS value per ILS; fxf:[y1,later]
+const $=i=>document.getElementById(i);
+function cards(p){
+ const el=p.pv/100, fly=(a,b,c)=>[a,b,c].map(x=>el/x), pct=(a,b)=>[a/100,a/100,b/100];
+ const y=p.yr, sf=r=>p.sf/r;
+ const am=el*50/6/60; // ILS value per ILS via El Al transfer
+ return [
+ {n:"FlyCard (ישראכרט)",fee:19.9,e:fly(5,5,10),fxf:2.5,cap:30000,gift:1},
+ {n:"FlyCard Premium Select",fee:y==1?20.9:27.9,e:fly(4.5,4.5,9),fxf:2.2,cap:30000,gift:1,note:"בשנה הראשונה 20.90 ₪, למצטרפים עד 31.12.2026",tip:"לפני שמחליטים: ההנחה בשנה הראשונה מסתיימת ב-31.12.2026."},
+ {n:"FlyCard Premium",fee:38.9,e:fly(4,3,8),fxf:1.8,cap:30000,gift:1,ok:t=>t>10000||p.reg/4+p.fx/3+p.gov/8>=2600,why:"דורש מעל 10,000 ₪ בחודש, 2,600 נקודות או מעמד יוקרה"},
+ {n:"FlyCard Premium Amex",fee:40,e:fly(4,3,8),fxf:y==1?1.25:2.5,cap:30000,gift:1},
+ {n:"FlyAll (כאל)",fee:y==1?0:17.9,e:y==1?pct(1,.5):pct(.75,.38),fxf:y==1?1:2.5,note:"שנה ראשונה פטור אם יש חיוב של 1 ₪ בחודש. אחר כך המקורות חלוקים: 17.90 או 19.90 ₪",tip:"לפני שמחליטים: המחיר משנה שנייה לא ודאי. המקורות חלוקים בין 17.90 ל-19.90 ₪, והמחשבון מניח 17.90."},
+ {n:"FlyAll Premium (כאל)",fee:y==1?0:24.9,e:y==1?pct(1.2,.6):pct(1,.5),fxf:y==1?1:1.8,note:"שנה ראשונה פטור אם יש חיוב של 1 ₪ בחודש. אחר כך המקורות חלוקים: 24.90 או 28.90 ₪",tip:"לפני שמחליטים: המחיר משנה שנייה לא ודאי. המקורות חלוקים בין 24.90 ל-28.90 ₪, והמחשבון מניח 24.90."},
+ {n:"SkyMax (מקס)",fee:y==1?0:19.9,e:[1/160,1/160,1/320],fxf:2.8,note:"12 החודשים הראשונים פטור"},
+ {n:"SkyMax Premium (מקס)",fee:y==1?0:29.9,e:[1/130,1/130,1/260],fxf:1.9,ok:t=>t>=8000,why:"דורש 8,000 ₪ בחודש",note:"12 החודשים הראשונים פטור"},
+ {n:"SuperFly (ישראייר)",fee:y==1?0:17.9,e:[sf(500),sf(500)*1.15,sf(500)],fxf:2.2,cap:30000,note:"שנה ראשונה פטור"},
+ {n:"SuperFly Premium",fee:24.9,e:[sf(333),sf(333)*1.25,sf(333)],fxf:1.5,cap:45000,note:"משלמים מהחודש הראשון"},
+ {n:"אמקס פלטינה",fee:32.9*3.29,e:[am,am,am/3],fxf:2.5,amex:1,note:"32.90$ לחודש"},
+ {n:"הייטקזון קאשבק (כאל)",fee:0,e:(y==1?[1,1,.5]:[.8,.8,.4]).map(x=>x/100*p.hz),fxf:1,note:"לחברי מועדון הייטקזון בלבד. הנקודות למימוש באתר הייטקזון",tip:"לפני שמחליטים: שווי נקודה של 1 ₪ לא מובטח בתקנון. הכרטיס לחברי המועדון בלבד, והנקודות ממומשות רק באתר המועדון, עד 31 במרץ של השנה העוקבת."}
+ ];
+}
+function calc(c,p){
+ const gov=Math.min(p.gov,c.cap||Infinity);
+ let earn;
+ if(c.amex){ // first 240 ILS per cycle earn nothing; double on abroad/wallet up to 20,000
+  const base=Math.max(0,p.reg-240), dbl=Math.min(20000,p.fx+(p.wal?base:0));
+  earn=(base+p.fx+dbl)*c.e[0]+gov*c.e[2];
+ } else earn=p.reg*c.e[0]+p.fx*c.e[1]+gov*c.e[2];
+ earn*=12;
+ const fee=c.fee*12, fxc=p.fx*12*c.fxf/100;
+ let extra=0;
+ if(c.amex) extra=p.cred;
+ if(c.gift&&p.yr==1&&(p.reg+p.gov+p.fx)*3>=10000) extra=p.gift;
+ return {...c,earn,fee,fxc,net:earn+extra-fee-fxc,pass:!c.ok||c.ok(p.reg+p.gov+p.fx)};
+}
+const f=v=>(v<0?"‎-":"")+Math.abs(Math.round(v)).toLocaleString("en")+" ₪";
+function draw(){
+ const p={};for(const k of ["reg","gov","fx","yr","pv","sf","cred","gift","hz"])p[k]=Math.max(0,+$(k).value||0);
+ p.wal=$("wal").checked;
+ const r=cards(p).map(c=>calc(c,p)).sort((a,b)=>b.pass-a.pass||b.net-a.net);
+ const h=r.find(x=>x.n.startsWith("הייטקזון")), o=r.find(x=>x.pass&&x!==h);
+ if(o&&h.net>o.net&&h.earn>0){const min=p.hz*(o.net+h.fee+h.fxc)/h.earn;if(min>0)h.tip+=` בהוצאה שלך, אם הנקודה שווה פחות מ-${min.toFixed(2)} ₪, ${o.n} עובר את הכרטיס.`}
+ const [a,b]=r, max=Math.max(1,...r.map(x=>x.net));
+ $("best").innerHTML=(a.net>0?`הכרטיס האטרקטיבי לך: <b>${a.n}</b>, כ-${f(a.net)} בשנה נטו.`:`בהוצאה הזו אף כרטיס לא מחזיר יותר ממה שהוא עולה. הקרוב ביותר: <b>${a.n}</b> (${f(a.net)}).`)+`<div class="mut">הבא בתור: ${b.n}, ${f(b.net)}.</div>`;
+ $("rank").innerHTML=r.map(x=>`<div class="r ${x.pass?"":"no"}${x.tip?` has-tip" tabindex="0`:""}"><b>${x.n}${x.tip?" ⓘ":""}</b><span class="net" style="color:var(--${x.net<0?"bad":"good"})">${f(x.net)}</span><span style="grid-column:1/-1;font-size:13px">דמי כרטיס: <b>${x.fee?(x.fee/12).toFixed(2)+" ₪ לחודש":"0 ₪"}</b>${x.fee?` · פטור לפי סכום: אין, גם בהוצאה שלך (${f(p.reg+p.gov+p.fx)} בחודש)`:""}${x.note?" · "+x.note:""}</span><span class="mut" style="grid-column:1/-1">צבירה ${f(x.earn)} · דמי כרטיס בשנה ${f(x.fee)} · עמלת מט"ח ${f(x.fxc)}${x.pass?"":" · "+x.why}</span><div class="bar" style="width:${x.pass&&x.net>0?x.net/max*100:0}%"></div>${x.tip?`<div class="tip" role="tooltip">${x.tip}</div>`:""}</div>`).join("");
+}
+const ids=["reg","gov","fx","yr","pv","sf","cred","gift","hz","wal"];
+try{const s=JSON.parse(localStorage.getItem("fc")||"{}");for(const k of ids)if(k in s)k=="wal"?$(k).checked=s[k]:$(k).value=s[k]}catch(e){}
+document.addEventListener("input",()=>{draw();try{localStorage.setItem("fc",JSON.stringify(Object.fromEntries(ids.map(k=>[k,k=="wal"?$(k).checked:$(k).value]))))}catch(e){}});
+draw();
+
+// ---- CSV input and spending view ----
+const esc=v=>String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+const table=(title,pairs)=>`<div class="box scroll"><table style="min-width:0"><tr><th>${title}</th><th>ממוצע בחודש</th></tr>${pairs.map(([n,v])=>`<tr><td>${esc(n)}</td><td>${f(v)}</td></tr>`).join("")}</table></div>`;
+function load(texts){
+ let rows=[],skipped=0;
+ try{for(const t of texts){const r=readRows(t);rows=rows.concat(r.rows);skipped+=r.skipped}}
+ catch(e){$("csvMsg").textContent=e.message+". הפרטים בלשונית 'איזה קובץ צריך'.";$("spending").innerHTML="";return}
+ const s=summarize(rows),n=s.fullMonths.length;
+ $("csvMsg").textContent=`נקראו ${rows.length} עסקאות.`+(skipped?` ${skipped} שורות דולגו (בלי תאריך או סכום תקין, או שלא חויבו בשקלים).`:"");
+ if(!n){$("spending").innerHTML='<div class="box">אין בקובץ חודש שלם, ולכן אין ממוצע.</div>';return}
+ const max=Math.max(1,...s.months.map(m=>m.total));
+ $("spending").innerHTML=`<h2>הוצאה חודשית</h2><div class="box">
+<div style="font-size:28px;font-weight:700">${f(s.average.total)} בחודש</div>
+<div style="font-size:18px">${f(s.yearTotal)} ב-${n} חודשים</div>
+<div class="mut">מתוכם בחודש: מט"ח ${f(s.average.fx)}, מסים ורשויות ${f(s.average.gov)}.</div>
+${n<12?'<div class="box" style="background:var(--warn)">פחות משנה של חודשים מלאים, והממוצע עלול להטעות.</div>':""}
+${s.months.map(m=>`<div class="bars" style="opacity:${m.full?1:.5}"><span class="mut">${m.month}</span><div style="height:12px;border-radius:3px;background:var(--acc);width:${Math.max(0,m.total/max*100)}%"></div><span>${f(m.total)}</span></div>`).join("")}
+<div class="mut">חודשים דהויים לא נכנסים לממוצע.</div></div>`+table("קטגוריה",s.categories)+table("כרטיס",s.cards);
+ for(const k of ["reg","gov","fx"])$(k).value=Math.max(0,s.average[k]);
+ draw();
+}
+// Excel in Hebrew often saves CSV as windows-1255
+async function decode(file){
+ const b=await file.arrayBuffer();
+ try{return new TextDecoder("utf-8",{fatal:true}).decode(b)}catch{return new TextDecoder("windows-1255").decode(b)}
+}
+$("csv").addEventListener("change",async e=>{if(e.target.files.length)load(await Promise.all([...e.target.files].map(decode)))});
+for(const b of document.querySelectorAll("[data-tab]"))b.addEventListener("click",()=>{
+ for(const o of document.querySelectorAll("[data-tab]")){o.setAttribute("aria-selected",o==b);$("tab-"+o.dataset.tab).hidden=o!=b}
+});
+$("copyPrompt").addEventListener("click",async e=>{
+ const text=$("prompt").textContent;
+ let ok=true;
+ try{await navigator.clipboard.writeText(text)}
+ catch{const r=document.createRange();r.selectNodeContents($("prompt"));getSelection().removeAllRanges();getSelection().addRange(r);ok=document.execCommand("copy")}
+ e.target.textContent=ok?"הועתק ✓":"סמנו והעתיקו ידנית";
+ setTimeout(()=>e.target.textContent="העתקה",2000);
+});
+$("sampleLink").href="data:text/csv;charset=utf-8,"+encodeURIComponent("\uFEFF"+$("sample").textContent);
+</script>
+<!--PREFILL-->
+</body>
+</html>
