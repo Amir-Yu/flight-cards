@@ -1,29 +1,29 @@
-// fee:[y1,later] monthly; e:[reg,fx,gov] ILS value per ILS; fxf:[y1,later]
+// The card figures live in cards.json. dashboard.sh builds them into the page; otherwise they are fetched
+let DATA=globalThis.CARDS||null;
 const $=i=>document.getElementById(i);
+// fee: monthly; e: [reg,fx,gov] ILS value per ILS; fxf: conversion fee, percent
 function cards(p){
- const el=p.pv/100, fly=(a,b,c)=>[a,b,c].map(x=>el/x), pct=(a,b)=>[a/100,a/100,b/100];
- const y=p.yr, sf=r=>p.sf/r;
- const am=el*50/6/60; // ILS value per ILS via El Al transfer
- return [
- {n:"FlyCard (ישראכרט)",fee:19.9,e:fly(5,5,10),fxf:2.5,cap:30000,gift:1},
- {n:"FlyCard Premium Select",fee:y==1?20.9:27.9,e:fly(4.5,4.5,9),fxf:2.2,cap:30000,gift:1,note:"בשנה הראשונה 20.90 ₪, למצטרפים עד 31.12.2026",tip:"לפני שמחליטים: ההנחה בשנה הראשונה מסתיימת ב-31.12.2026."},
- {n:"FlyCard Premium",fee:38.9,e:fly(4,3,8),fxf:1.8,cap:30000,gift:1,ok:t=>t>10000||p.reg/4+p.fx/3+p.gov/8>=2600,why:"דורש מעל 10,000 ₪ בחודש, 2,600 נקודות או מעמד יוקרה"},
- {n:"FlyCard Premium Amex",fee:40,e:fly(4,3,8),fxf:y==1?1.25:2.5,cap:30000,gift:1},
- {n:"FlyAll (כאל)",fee:y==1?0:17.9,e:y==1?pct(1,.5):pct(.75,.38),fxf:y==1?1:2.5,note:"שנה ראשונה פטור אם יש חיוב של 1 ₪ בחודש. אחר כך המקורות חלוקים: 17.90 או 19.90 ₪",tip:"לפני שמחליטים: המחיר משנה שנייה לא ודאי. המקורות חלוקים בין 17.90 ל-19.90 ₪, והמחשבון מניח 17.90."},
- {n:"FlyAll Premium (כאל)",fee:y==1?0:24.9,e:y==1?pct(1.2,.6):pct(1,.5),fxf:y==1?1:1.8,note:"שנה ראשונה פטור אם יש חיוב של 1 ₪ בחודש. אחר כך המקורות חלוקים: 24.90 או 28.90 ₪",tip:"לפני שמחליטים: המחיר משנה שנייה לא ודאי. המקורות חלוקים בין 24.90 ל-28.90 ₪, והמחשבון מניח 24.90."},
- {n:"SkyMax (מקס)",fee:y==1?0:19.9,e:[1/160,1/160,1/320],fxf:2.8,note:"12 החודשים הראשונים פטור"},
- {n:"SkyMax Premium (מקס)",fee:y==1?0:29.9,e:[1/130,1/130,1/260],fxf:1.9,ok:t=>t>=8000,why:"דורש 8,000 ₪ בחודש",note:"12 החודשים הראשונים פטור"},
- {n:"SuperFly (ישראייר)",fee:y==1?0:17.9,e:[sf(500),sf(500)*1.15,sf(500)],fxf:2.2,cap:30000,note:"שנה ראשונה פטור"},
- {n:"SuperFly Premium",fee:24.9,e:[sf(333),sf(333)*1.25,sf(333)],fxf:1.5,cap:45000,note:"משלמים מהחודש הראשון"},
- {n:"אמקס פלטינה",fee:32.9*3.29,e:[am,am,am/3],fxf:2.5,amex:1,note:"32.90$ לחודש"},
- {n:"הייטקזון קאשבק (כאל)",fee:0,e:(y==1?[1,1,.5]:[.8,.8,.4]).map(x=>x/100*p.hz),fxf:1,note:"לחברי מועדון הייטקזון בלבד. הנקודות למימוש באתר הייטקזון",tip:"לפני שמחליטים: שווי נקודה של 1 ₪ לא מובטח בתקנון. הכרטיס לחברי המועדון בלבד, והנקודות ממומשות רק באתר המועדון, עד 31 במרץ של השנה העוקבת."}
- ];
+ const el=p.pv/100, y=p.yr==1?0:1;
+ const earn={
+  elal:e=>e.per.map(x=>el/x),                    // shekels per El Al point
+  percent:e=>e.rates[y].map(x=>x/100),
+  cashback:e=>e.rates[y].map(x=>x/100*p.hz),      // paid in Hitechzone points
+  fixed:e=>e.perShekel.map(x=>1/x),               // shekels per 1 ILS point
+  superfly:e=>[1,e.fxBoost,1].map(b=>p.sf/e.perDollar*b),
+  amex:e=>{const am=el*e.transfer.elal/e.transfer.points/e.shekelsPerPoint;return [am,am,am/3]},
+ };
+ return DATA.cards.map(c=>{
+  const q=c.requires;
+  return {id:c.id,n:c.name,fee:c.fee[y]*(c.feeCurrency=="USD"?DATA.usdRate:1),e:earn[c.earn.type](c.earn),fxf:c.fx[y],
+   cap:c.cap,gift:c.flightGift,note:c.note,tip:c.tip,amex:c.earn.type=="amex"?c.earn:null,why:q&&q.why,
+   ok:q&&(t=>q.spendFrom?t>=q.spendFrom:t>q.spendOver||p.reg/c.earn.per[0]+p.fx/c.earn.per[1]+p.gov/c.earn.per[2]>=q.orPoints)};
+ });
 }
 function calc(c,p){
  const gov=Math.min(p.gov,c.cap||Infinity);
  let earn;
  if(c.amex){ // first 240 ILS per cycle earn nothing; double on abroad/wallet up to 20,000
-  const base=Math.max(0,p.reg-240), dbl=Math.min(20000,p.fx+(p.wal?base:0));
+  const base=Math.max(0,p.reg-c.amex.freeSpend), dbl=Math.min(c.amex.doubleCap,p.fx+(p.wal?base:0));
   earn=(base+p.fx+dbl)*c.e[0]+gov*c.e[2];
  } else earn=p.reg*c.e[0]+p.fx*c.e[1]+gov*c.e[2];
  earn*=12;
@@ -35,10 +35,11 @@ function calc(c,p){
 }
 const f=v=>(v<0?"‎-":"")+Math.abs(Math.round(v)).toLocaleString("en")+" ₪";
 function draw(){
+ if(!DATA)return;
  const p={};for(const k of ["reg","gov","fx","yr","pv","sf","cred","gift","hz"])p[k]=Math.max(0,+$(k).value||0);
  p.wal=$("wal").checked;
  const r=cards(p).map(c=>calc(c,p)).sort((a,b)=>b.pass-a.pass||b.net-a.net);
- const h=r.find(x=>x.n.startsWith("הייטקזון")), o=r.find(x=>x.pass&&x!==h);
+ const h=r.find(x=>x.id=="htzone"), o=r.find(x=>x.pass&&x!==h);
  if(o&&h.net>o.net&&h.earn>0){const min=p.hz*(o.net+h.fee+h.fxc)/h.earn;if(min>0)h.tip+=` בהוצאה שלך, אם הנקודה שווה פחות מ-${min.toFixed(2)} ₪, ${o.n} עובר את הכרטיס.`}
  const [a,b]=r, max=Math.max(1,...r.map(x=>x.net));
  $("best").innerHTML=(a.net>0?`הכרטיס האטרקטיבי לך: <b>${a.n}</b>, כ-${f(a.net)} בשנה נטו.`:`בהוצאה הזו אף כרטיס לא מחזיר יותר ממה שהוא עולה. הקרוב ביותר: <b>${a.n}</b> (${f(a.net)}).`)+`<div class="mut">הבא בתור: ${b.n}, ${f(b.net)}.</div>`;
@@ -149,3 +150,16 @@ $("copyPrompt").addEventListener("click",async e=>{
  setTimeout(()=>e.target.textContent="העתקה",2000);
 });
 $("sampleLink").href="data:text/csv;charset=utf-8,"+encodeURIComponent("\uFEFF"+$("sample").textContent);
+
+// ---- card data: the dated text, the overview table and the sources ----
+function showData(){
+ $("updated").textContent=`נתונים שנאספו ב-${DATA.updated.split("-").reverse().join(".")}.`;
+ if(DATA.alert){$("alert").innerHTML=`<b>${esc(DATA.alert.title)}</b> ${esc(DATA.alert.text)}`;$("alert").hidden=false}
+ $("overview").insertAdjacentHTML("beforeend",DATA.overview.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join(""));
+ const link=s=>`<a href="${esc(s.url)}">${esc(s.title)}</a>`;
+ $("sources").innerHTML=DATA.cards.filter(c=>c.sources).map(c=>`<div><b>${esc(c.name)}:</b> ${c.sources.map(link).join(" · ")}</div>`).join("")+`<div><b>כללי:</b> ${DATA.sources.map(link).join(" · ")}</div>`;
+ draw();
+}
+if(DATA)showData();
+else fetch("cards.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{DATA=d;showData()})
+ .catch(()=>{$("best").textContent="נתוני הכרטיסים (cards.json) לא נטענו. דפדפן לא קורא אותם מקובץ שנפתח מהמחשב: פתחו את האתר, או את data/dashboard.html."});
