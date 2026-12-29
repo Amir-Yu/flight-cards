@@ -14,7 +14,7 @@ h1{font-size:22px;margin:4px 0}h2{font-size:17px;margin:24px 0 8px}
 .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:10px 0}
 .mut{color:var(--mut);font-size:13px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-nav{display:flex;gap:6px;margin:12px 0}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
 nav button{font:inherit;padding:8px 16px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);cursor:pointer}
 nav button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 [hidden]{display:none!important}
@@ -32,10 +32,26 @@ pre{direction:ltr;text-align:left;overflow-x:auto;background:var(--bg);padding:1
 <main>
 <h1>איזה כרטיס טיסה משתלם לך</h1>
 <nav role="tablist">
-<button type="button" role="tab" data-tab="main" aria-selected="true">השוואה</button>
+<button type="button" role="tab" data-tab="files" aria-selected="true">קבצים</button>
+<button type="button" role="tab" data-tab="months" aria-selected="false">הוצאה חודשית</button>
+<button type="button" role="tab" data-tab="categories" aria-selected="false">קטגוריה</button>
+<button type="button" role="tab" data-tab="bycard" aria-selected="false">כרטיס</button>
+<button type="button" role="tab" data-tab="rank" aria-selected="false">דירוג כרטיסים</button>
+<button type="button" role="tab" data-tab="info" aria-selected="false">מי נותן מה</button>
 <button type="button" role="tab" data-tab="help" aria-selected="false">איזה קובץ צריך</button>
 </nav>
-<div id="tab-main">
+<div id="filters" hidden></div>
+<div id="tab-files">
+<div class="box"><label for="csv">קובצי CSV של כרטיסי האשראי. אפשר להוסיף כמה קבצים, ולתת לכל אחד שם</label>
+<input id="csv" type="file" accept=".csv,.tsv,.txt" multiple>
+<div id="files"></div>
+<div class="mut">"של מי" לא חובה. ממלאים אותו כדי להשוות בין אנשים במשק הבית. הקבצים נקראים בדפדפן בלבד ולא נשלחים לשום מקום. בלי קובץ אפשר להזין את המספרים ידנית.</div>
+<div id="csvMsg" role="status"></div></div>
+</div>
+<div id="tab-months" hidden><div id="months"><div class="box mut">אין עדיין נתונים. מוסיפים קבצים בלשונית "קבצים".</div></div></div>
+<div id="tab-categories" hidden><div id="categories"><div class="box mut">אין עדיין נתונים. מוסיפים קבצים בלשונית "קבצים".</div></div></div>
+<div id="tab-bycard" hidden><div id="bycard"><div class="box mut">אין עדיין נתונים. מוסיפים קבצים בלשונית "קבצים".</div></div></div>
+<div id="tab-rank" hidden>
 <div class="mut">נתונים שנאספו ב-29.12.2026. לפני הצטרפות לבדוק מול התעריפון של המנפיק. זה לא ייעוץ פיננסי.</div>
 <div class="box" style="background:var(--warn)"><b>עד 31.12.2026:</b> FlyCard של כאל מפסיק לצבור נקודות אל על ועובר ל-FlyAll. מבצע כרטיס הטיסה במתנה של FlyCard בישראכרט ואמקס למצטרפים חדשים נסגר (דורש 10,000 ₪ בכרטיס עד 31.3.2027, מסים עליך).</div>
 
@@ -50,11 +66,6 @@ label{display:block;font-size:13px;color:var(--mut)}
 input[type=number],select{width:100%;box-sizing:border-box;padding:8px;font:inherit;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--fg)}
 .chk{display:flex;gap:6px;align-items:center;margin-top:8px;color:var(--fg)}
 </style>
-<div class="box"><label for="csv">קובץ CSV של הוצאות כרטיס האשראי (אפשר לבחור כמה קבצים)</label>
-<input id="csv" type="file" accept=".csv,.tsv,.txt" multiple>
-<div class="mut">הקובץ נקרא בדפדפן בלבד ולא נשלח לשום מקום. בלי קובץ אפשר להזין את המספרים ידנית.</div>
-<div id="csvMsg" role="status"></div></div>
-<div id="spending"></div>
 <div class="box">
 <div class="grid">
 <label>קניות רגילות בארץ, ₪ בחודש<input id="reg" type="number" min="0" value="7000"></label>
@@ -80,6 +91,16 @@ input[type=number],select{width:100%;box-sizing:border-box;padding:8px;font:inhe
 .r{position:relative}
 .r.has-tip{cursor:help}
 .r.no:hover,.r.no:focus{opacity:1}
+.file{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.file input,#dim{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--fg);width:auto}
+.file button{font:inherit;cursor:pointer}
+:root{--s0:#257de0;--s1:#f47230;--s2:#00b894;--s3:#f2a600;--s4:#ee7fac;--s5:#008a17;--s6:#6a4ce2;--s7:#ec4647;--s8:#8a94a0}
+@media(prefers-color-scheme:dark){:root{--s0:#338ced;--s1:#e76624;--s2:#00a888;--s3:#d28e05;--s4:#e24d8b;--s5:#0aac23;--s6:#9887ef;--s7:#eb6263;--s8:#77828f}}
+.dot{display:inline-block;width:12px;height:12px;border-radius:3px;flex:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0}
+.legend label{display:flex;gap:6px;align-items:center;color:var(--fg);cursor:pointer}
+.stack{display:flex;gap:2px;height:14px}.stack i{display:block;min-width:1px}.stack i:last-child{border-radius:0 3px 3px 0}
+[dir=rtl] .stack i:last-child{border-radius:3px 0 0 3px}
 .tip{display:none;position:absolute;top:30px;right:0;z-index:5;max-width:min(440px,100%);box-sizing:border-box;background:var(--warn);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .r:hover .tip,.r:focus .tip{display:block}
 #best{font-size:18px;border-color:var(--acc)}
@@ -93,6 +114,8 @@ input[type=number],select{width:100%;box-sizing:border-box;padding:8px;font:inhe
 td,th{border-bottom:1px solid var(--line);padding:7px;text-align:right;vertical-align:top}
 a{color:var(--acc)}
 </style>
+</div>
+<div id="tab-info" hidden>
 <h2>מי נותן מה</h2>
 <div class="box scroll"><table>
 <tr><th>כרטיס</th><th>מנפיק</th><th>צוברים</th><th>מימוש</th><th>הטבות ותנאים</th></tr>
@@ -234,7 +257,7 @@ function readRows(text){
  if(rows.filter(r=>r.amount<0).length>rows.filter(r=>r.amount>0).length)for(const r of rows)r.amount=-r.amount;
  return {rows,skipped};
 }
-function summarize(rows,now=new Date()){
+function monthly(rows){
  const months=Object.create(null);
  for(const r of rows){
   const m=months[r.date.slice(0,7)]||=({total:0,reg:0,gov:0,fx:0,first:31,last:1,categories:Object.create(null),cards:Object.create(null)});
@@ -244,15 +267,39 @@ function summarize(rows,now=new Date()){
   m.categories[r.category]=(m.categories[r.category]||0)+r.amount;
   m.cards[r.card]=(m.cards[r.card]||0)+r.amount;
  }
+ return months;
+}
+function complete(months,now){
  const all=Object.keys(months).sort(),current=now.toISOString().slice(0,7);
- const fullMonths=all.filter((k,i)=>k<current&&!(i==0&&months[k].first>7)&&!(i==all.length-1&&months[k].last<24)).slice(-12);
- const sum=pick=>fullMonths.reduce((s,k)=>s+(pick(months[k])||0),0);
+ return all.filter((k,i)=>k<current&&!(i==0&&months[k].first>7)&&!(i==all.length-1&&months[k].last<24));
+}
+// fixed: months to average over, so that hiding part of the data does not move the window
+function summarize(rows,now=new Date(),fixed){
+ const months=monthly(rows),all=Object.keys(months).sort();
+ const fullMonths=fixed||complete(months,now).slice(-12);
+ const none={total:0,reg:0,gov:0,fx:0,categories:{},cards:{}};
+ const sum=pick=>fullMonths.reduce((s,k)=>s+(pick(months[k]||none)||0),0);
  const avg=pick=>fullMonths.length?Math.round(sum(pick)/fullMonths.length):0;
- const avgBy=f=>[...new Set(fullMonths.flatMap(k=>Object.keys(months[k][f])))].map(n=>[n,avg(m=>m[f][n])]).sort((a,b)=>b[1]-a[1]);
+ const avgBy=f=>[...new Set(fullMonths.flatMap(k=>Object.keys(months[k]?.[f]||{})))].map(n=>[n,avg(m=>m[f][n])]).sort((a,b)=>b[1]-a[1]);
  return {months:all.map(k=>({month:k,total:Math.round(months[k].total),full:fullMonths.includes(k)})),fullMonths,
   yearTotal:Math.round(sum(m=>m.total)),
   average:{total:avg(m=>m.total),reg:avg(m=>m.reg),gov:avg(m=>m.gov),fx:avg(m=>m.fx)},
   categories:avgBy("categories"),cards:avgBy("cards")};
+}
+// groups: one array of rows per person. A month counts only if every person's files cover it
+function sharedMonths(groups,now=new Date()){
+ const covered=groups.map(g=>complete(monthly(g),now));
+ return (covered[0]||[]).filter(k=>covered.every(c=>c.includes(k))).slice(-12);
+}
+// rows that show up in more than one file are probably counted twice
+function repeatedRows(files){
+ const seen=new Set();let n=0;
+ for(const rows of files){
+  const keys=rows.map(r=>[r.date,r.amount,r.description,r.card].join("|"));
+  n+=keys.filter(k=>seen.has(k)).length;
+  for(const k of keys)seen.add(k);
+ }
+ return n;
 }
 </script>
 <script>
@@ -310,21 +357,67 @@ draw();
 // ---- CSV input and spending view ----
 const esc=v=>String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 const table=(title,pairs)=>`<div class="box scroll"><table style="min-width:0"><tr><th>${title}</th><th>ממוצע בחודש</th></tr>${pairs.map(([n,v])=>`<tr><td>${esc(n)}</td><td>${f(v)}</td></tr>`).join("")}</table></div>`;
-function load(texts){
- let rows=[],skipped=0;
- try{for(const t of texts){const r=readRows(t);rows=rows.concat(r.rows);skipped+=r.skipped}}
- catch(e){$("csvMsg").textContent=e.message+". הפרטים בלשונית 'איזה קובץ צריך'.";$("spending").innerHTML="";return}
- const s=summarize(rows),n=s.fullMonths.length;
- $("csvMsg").textContent=`נקראו ${rows.length} עסקאות.`+(skipped?` ${skipped} שורות דולגו (בלי תאריך או סכום תקין, או שלא חויבו בשקלים).`:"");
- if(!n){$("spending").innerHTML='<div class="box">אין בקובץ חודש שלם, ולכן אין ממוצע.</div>';return}
- const max=Math.max(1,...s.months.map(m=>m.total));
- $("spending").innerHTML=`<h2>הוצאה חודשית</h2><div class="box">
+const files=[];          // {id,name,owner,text,rows,skipped}
+const off=new Set();     // legend items that are unchecked
+let dim=null, nextId=1;  // dim: what gets a colour; chosen for the user until they pick
+// returns false when a file is unusable, and adds nothing
+function load(texts,names=[]){
+ let parsed;
+ try{parsed=texts.map(readRows)}
+ catch(e){$("csvMsg").textContent=e.message+". הפרטים בלשונית 'איזה קובץ צריך'.";return false}
+ texts.forEach((text,i)=>{ // the same file twice would double the spending
+  if(!files.some(x=>x.text===text))files.push({id:nextId++,text,owner:"",name:(names[i]||"נתונים שנטענו").replace(/\.(csv|tsv|txt)$/i,""),...parsed[i]});
+ });
+ renderFiles();render();return true;
+}
+function renderFiles(){
+ const range=rows=>{const d=rows.map(r=>r.date.slice(0,7)).sort();return d.length?`${d[0]} עד ${d.at(-1)}`:""};
+ $("files").innerHTML=files.map(x=>`<div class="file"><input data-id="${x.id}" data-field="name" value="${esc(x.name)}" aria-label="שם הקובץ"><input data-id="${x.id}" data-field="owner" value="${esc(x.owner)}" placeholder="של מי" aria-label="של מי"><span class="mut">${x.rows.length} עסקאות · ${range(x.rows)}</span><button type="button" data-remove="${x.id}">הסרה</button></div>`).join("");
+}
+const VIEWS=["months","categories","bycard"], EMPTY=$("months").innerHTML;
+let tab="files";
+function show(name){
+ tab=name;
+ for(const b of document.querySelectorAll("[data-tab]")){b.setAttribute("aria-selected",b.dataset.tab==name);$("tab-"+b.dataset.tab).hidden=b.dataset.tab!=name}
+ $("filters").hidden=!files.length||![...VIEWS,"rank"].includes(name);
+}
+function render(){
+ if(!files.length){$("csvMsg").textContent="";$("filters").innerHTML="";for(const k of VIEWS)$(k).innerHTML=EMPTY;show(tab);return}
+ const by=dim||(files.length>1?"file":"card");
+ const person=x=>x.owner.trim()||"לא משויך";
+ const all=files.flatMap(x=>x.rows.map(r=>({...r,key:by=="file"?"f"+x.id:by=="person"?person(x):r.card,label:by=="file"?x.name:by=="person"?person(x):r.card,person:person(x)})));
+ // colours follow the item, so unchecking one never repaints the others; past 8 they share "other"
+ const items=new Map();
+ for(const r of all){
+  if(!items.has(r.key)){const i=items.size;items.set(r.key,i<8?{key:r.key,label:r.label,i}:{key:"other",label:"אחר",i:8})}
+  r.key=items.get(r.key).key;
+ }
+ const legend=[...new Map([...items.values()].map(x=>[x.key,x])).values()];
+ const months=sharedMonths(Object.values(Object.groupBy(all,r=>r.person))),n=months.length;
+ const shown=all.filter(r=>!off.has(r.key)),s=summarize(shown,new Date(),months);
+ const skipped=files.reduce((t,x)=>t+x.skipped,0),repeated=repeatedRows(files.map(x=>x.rows));
+ $("csvMsg").textContent=`נקראו ${all.length} עסקאות.`+(skipped?` ${skipped} שורות דולגו (בלי תאריך או סכום תקין, או שלא חויבו בשקלים).`:"")+(repeated?` שימו לב: ${repeated} עסקאות זהות מופיעות ביותר מקובץ אחד, וייתכן שהן נספרות פעמיים.`:"");
+ if(!n){$("filters").innerHTML="";for(const k of VIEWS)$(k).innerHTML='<div class="box">אין חודש שלם שמכוסה אצל כולם, ולכן אין ממוצע.</div>';show(tab);return}
+ const share=x=>summarize(all.filter(r=>r.key==x.key),new Date(),months).average.total;
+ const bars=[...new Set(all.map(r=>r.date.slice(0,7)))].sort().map(m=>{
+  const parts=legend.filter(x=>!off.has(x.key)).map(x=>({...x,v:shown.reduce((t,r)=>t+(r.key==x.key&&r.date.startsWith(m)?r.amount:0),0)}));
+  return {month:m,full:months.includes(m),parts,total:parts.reduce((t,x)=>t+x.v,0)};
+ });
+ const max=Math.max(1,...bars.map(b=>b.parts.reduce((t,x)=>t+Math.max(0,x.v),0)));
+ $("filters").innerHTML=`<div class="box">
 <div style="font-size:28px;font-weight:700">${f(s.average.total)} בחודש</div>
 <div style="font-size:18px">${f(s.yearTotal)} ב-${n} חודשים</div>
 <div class="mut">מתוכם בחודש: מט"ח ${f(s.average.fx)}, מסים ורשויות ${f(s.average.gov)}.</div>
-${n<12?'<div class="box" style="background:var(--warn)">פחות משנה של חודשים מלאים, והממוצע עלול להטעות.</div>':""}
-${s.months.map(m=>`<div class="bars" style="opacity:${m.full?1:.5}"><span class="mut">${m.month}</span><div style="height:12px;border-radius:3px;background:var(--acc);width:${Math.max(0,m.total/max*100)}%"></div><span>${f(m.total)}</span></div>`).join("")}
-<div class="mut">חודשים דהויים לא נכנסים לממוצע.</div></div>`+table("קטגוריה",s.categories)+table("כרטיס",s.cards);
+<div style="margin-top:12px"><label for="dim" style="display:inline">צביעה לפי </label><select id="dim">${[["file","קובץ"],["card","כרטיס"],["person","אדם"]].map(([v,t])=>`<option value="${v}"${v==by?" selected":""}>${t}</option>`).join("")}</select></div>
+<div class="legend">${legend.map(x=>`<label><input type="checkbox" data-key="${esc(x.key)}"${off.has(x.key)?"":" checked"}><span class="dot" style="background:var(--s${x.i})"></span>${esc(x.label)} · ${f(share(x))}</label>`).join("")}</div>
+<div class="mut">ביטול סימון מוציא את הפריט מהממוצע ומהדירוג, כדי לראות את ההשפעה שלו.</div>
+${n<12?'<div class="box" style="background:var(--warn)">פחות משנה של חודשים מלאים, והממוצע עלול להטעות.</div>':""}</div>`;
+ $("months").innerHTML=`<div class="box">
+${bars.map(b=>`<div class="bars" style="opacity:${b.full?1:.4}"><span class="mut">${b.month}</span><div class="stack">${b.parts.filter(x=>x.v>0).map(x=>`<i style="width:${x.v/max*100}%;background:var(--s${x.i})" title="${esc(x.label)}: ${f(x.v)}"></i>`).join("")}</div><span>${f(b.total)}</span></div>`).join("")}
+<div class="mut">חודשים דהויים לא נכנסים לממוצע. כשיש כמה אנשים, נספרים רק חודשים שמכוסים אצל כולם.</div></div>`;
+ $("categories").innerHTML=table("קטגוריה",s.categories);
+ $("bycard").innerHTML=table("כרטיס",s.cards);
+ show(tab);
  for(const k of ["reg","gov","fx"])$(k).value=Math.max(0,s.average[k]);
  draw();
 }
@@ -333,10 +426,24 @@ async function decode(file){
  const b=await file.arrayBuffer();
  try{return new TextDecoder("utf-8",{fatal:true}).decode(b)}catch{return new TextDecoder("windows-1255").decode(b)}
 }
-$("csv").addEventListener("change",async e=>{if(e.target.files.length)load(await Promise.all([...e.target.files].map(decode)))});
-for(const b of document.querySelectorAll("[data-tab]"))b.addEventListener("click",()=>{
- for(const o of document.querySelectorAll("[data-tab]")){o.setAttribute("aria-selected",o==b);$("tab-"+o.dataset.tab).hidden=o!=b}
+$("csv").addEventListener("change",async e=>{
+ const picked=[...e.target.files];
+ if(picked.length)load(await Promise.all(picked.map(decode)),picked.map(x=>x.name));
+ e.target.value="";
 });
+document.addEventListener("change",e=>{
+ const t=e.target;
+ if(t.dataset.field){files.find(x=>x.id==t.dataset.id)[t.dataset.field]=t.value;off.clear();render()}
+ else if(t.id=="dim"){dim=t.value;off.clear();render()}
+ else if(t.dataset.key!=null){t.checked?off.delete(t.dataset.key):off.add(t.dataset.key);render()}
+});
+document.addEventListener("click",e=>{
+ const id=e.target.dataset.remove;
+ if(id){files.splice(files.findIndex(x=>x.id==id),1);off.clear();renderFiles();render()}
+});
+for(const b of document.querySelectorAll("[data-tab]"))b.addEventListener("click",()=>show(b.dataset.tab));
+// data built into the page (dashboard.sh) opens on the spending view
+addEventListener("DOMContentLoaded",()=>{if(files.length)show("months")});
 $("copyPrompt").addEventListener("click",async e=>{
  const text=$("prompt").textContent;
  let ok=true;
